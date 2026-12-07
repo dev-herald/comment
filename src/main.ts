@@ -6,6 +6,7 @@ import { buildBulkComment, decideCommentAction, type CommentDecision } from './b
 import { parseSignalsInput } from './signals/parse-signals';
 import { executeSignal, loadParsedTestResults } from './signals/execute';
 import { formatTimestamp } from './signals/utils';
+import { initiativeBranchFromGithub } from './initiative-branch';
 import type { ParsedTestResults } from './parsers/types';
 import type { ActionInputs } from './types';
 
@@ -88,6 +89,20 @@ async function run(): Promise<void> {
     const inputs = getActionInputs();
     validateInputs(inputs);
     core.info('✅ Input validation passed');
+
+    if (inputs.template.trim() === 'INITIATIVE') {
+      const branchDecision = initiativeBranchFromGithub(inputs.initiativeBaseBranch);
+      if (branchDecision.action === 'skip') {
+        core.info(
+          `Skipping INITIATIVE comment: PR targets "${branchDecision.prBase}", not "${branchDecision.trackingBranch}". ` +
+          'Initiative counts are compared against the tracking-branch snapshot. ' +
+          'Set initiative-base-branch if this repository tracks a different branch.'
+        );
+        core.setOutput('status', 'skipped');
+        await deleteStickyComment(inputs);
+        return;
+      }
+    }
 
     const signals = inputs.signals.trim().length > 0 ? parseSignalsInput(inputs.signals) : [];
 

@@ -41,6 +41,7 @@ function makeDeploymentInputs(overrides: Partial<ActionInputs> = {}): ActionInpu
     bundleBaselineBranch: '',
     maxChanges: '',
     showGzip: '',
+    initiativeBaseBranch: '',
     ...overrides,
   };
 }
@@ -257,6 +258,13 @@ describe('buildRequestConfig – INITIATIVE template', () => {
       expect(() => buildRequestConfig(inputs)).toThrow(new RegExp(`Do not send "${field}"`));
     }
   );
+
+  it('does not send initiative-base-branch to the API', () => {
+    const config = buildRequestConfig(initiativeInputs({ initiativeBaseBranch: 'dev' }));
+    expect(config.requestBody).not.toHaveProperty('initiativeBaseBranch');
+    expect(config.requestBody).not.toHaveProperty('baseBranch');
+    expect(config.requestBody).not.toHaveProperty('targetBranch');
+  });
 });
 
 describe('signals', () => {
@@ -457,6 +465,7 @@ describe('validateInputs', () => {
       bundleBaselineBranch: '',
       maxChanges: '',
       showGzip: '',
+      initiativeBaseBranch: '',
       ...overrides,
     };
   }
@@ -608,6 +617,24 @@ describe('validateInputs', () => {
         signals: '- DEPENDENCY_DIFF\n- DEPENDENCY_DIFF',
       }))
     ).toThrow(/Duplicate signal "DEPENDENCY_DIFF"/);
+  });
+
+  it('throws when initiative-base-branch is set without template: INITIATIVE', () => {
+    expect(() =>
+      validateInputs(makeRawInputs({ initiativeBaseBranch: 'dev' }))
+    ).toThrow(/initiative-base-branch.*INITIATIVE/);
+  });
+
+  it('throws when initiative-base-branch is set with a different template', () => {
+    expect(() =>
+      validateInputs(makeRawInputs({ template: 'DEPLOYMENT', initiativeBaseBranch: 'dev' }))
+    ).toThrow(/initiative-base-branch.*INITIATIVE/);
+  });
+
+  it('does not throw when initiative-base-branch is set with template: INITIATIVE', () => {
+    expect(() =>
+      validateInputs(makeRawInputs({ template: 'INITIATIVE', initiativeBaseBranch: 'dev' }))
+    ).not.toThrow();
   });
 });
 

@@ -77,6 +77,13 @@ inputs:
   sticky-id:
     description: 'Optional identifier for updateable comments. Comments with the same sticky-id will update instead of creating new ones. Example: "deployment-status"'
     required: false
+  initiative-base-branch:
+    description: |
+      For INITIATIVE comments only. Post only when the pull request targets this branch.
+      Defaults to the repository default branch (not hardcoded to main). Set this when
+      GitHub's default is production (e.g. main) and you track initiative snapshots on
+      another branch (e.g. dev). A mismatch skips the comment and removes a sticky one.
+    required: false
   api-url:
     description: 'Dev Herald API base URL (optional, defaults to production URL)'
     required: false

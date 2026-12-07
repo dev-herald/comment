@@ -22,6 +22,10 @@ Copy-paste examples for the [Dev Herald](https://dev-herald.com) `comment` actio
 
 ## Initiative Template
 
+Posts only when the pull request targets the initiative tracking branch. That defaults to the repository default branch (whatever GitHub has set — not hardcoded to `main`). PRs into other branches skip the comment and remove a sticky one.
+
+If GitHub's default is production (`main`) and you measure initiatives on `dev`, set `initiative-base-branch`.
+
 ```yaml
 - name: Post initiative counts
   uses: dev-herald/comment@v1
@@ -36,6 +40,7 @@ Copy-paste examples for the [Dev Herald](https://dev-herald.com) `comment` actio
         }
       }
     sticky-id: 'initiatives'
+    # initiative-base-branch: 'dev'  # only if snapshots are not on the GitHub default branch
 ```
 
 ## Dependency Diff Signal

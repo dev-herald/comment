@@ -103,6 +103,7 @@ const rawInputsSchema = z.object({
   bundleBaselineBranch: z.string(),
   maxChanges: z.string(),
   showGzip: z.string(),
+  initiativeBaseBranch: z.string(),
 });
 
 // ============================================================================
@@ -267,6 +268,7 @@ export function getActionInputs(): ActionInputs {
     bundleBaselineBranch: core.getInput('bundle-baseline-branch', { required: false }) ?? '',
     maxChanges: core.getInput('max-changes', { required: false }) ?? '',
     showGzip: core.getInput('show-gzip', { required: false }) ?? '',
+    initiativeBaseBranch: core.getInput('initiative-base-branch', { required: false }) ?? '',
   };
 }
 
@@ -353,6 +355,14 @@ export function validateInputs(inputs: ActionInputs): void {
     throw new Error(
       `❌ The following input(s) require signal: BUNDLE_ANALYSIS: ${provided.map((n) => `"${n}"`).join(', ')}\n\n` +
       `💡 Add signal: BUNDLE_ANALYSIS to your workflow, or remove these inputs.`
+    );
+  }
+
+  const hasInitiativeBaseBranch = inputs.initiativeBaseBranch.trim().length > 0;
+  if (hasInitiativeBaseBranch && inputs.template.trim() !== 'INITIATIVE') {
+    throw new Error(
+      '❌ "initiative-base-branch" is only valid when template: INITIATIVE\n\n' +
+      '💡 Add template: INITIATIVE, or remove initiative-base-branch.'
     );
   }
 }
