@@ -22,12 +22,41 @@ Copy-paste examples for the [Dev Herald](https://dev-herald.com) `comment` actio
 
 ## Initiative Template
 
-Posts only when the pull request targets the initiative tracking branch. That defaults to the repository default branch (whatever GitHub has set — not hardcoded to `main`). PRs into other branches skip the comment and remove a sticky one.
+`INITIATIVE` is its own step (`template: INITIATIVE`). It is not a signal and cannot go in `signals`. Run it by itself, and only on PRs that target the branch you measure against.
 
-If GitHub's default is production (`main`) and you measure initiatives on `dev`, set `initiative-base-branch`.
+GitHub Actions already does that filter. Use `on.pull_request.branches` so the job never starts, or a step `if:` if this lives next to other PR comments. Put the branch you snapshot with `dev-herald/health` — `main`, `dev`, or whatever that team uses.
+
+```yaml
+on:
+  pull_request:
+    branches: [main]
+
+jobs:
+  initiatives:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Post initiative counts
+        uses: dev-herald/comment@v1
+        with:
+          api-key: ${{ secrets.DEV_HERALD_API_KEY }}
+          pr-number: ${{ github.event.pull_request.number }}
+          template: 'INITIATIVE'
+          template-data: |
+            {
+              "initiatives": {
+                "emotion-to-panda": { "files": 10, "usages": 80 }
+              }
+            }
+          sticky-id: 'initiatives'
+```
+
+Same step in a workflow that also runs on other target branches:
 
 ```yaml
 - name: Post initiative counts
+  if: github.base_ref == github.event.repository.default_branch
   uses: dev-herald/comment@v1
   with:
     api-key: ${{ secrets.DEV_HERALD_API_KEY }}
@@ -40,8 +69,9 @@ If GitHub's default is production (`main`) and you measure initiatives on `dev`,
         }
       }
     sticky-id: 'initiatives'
-    # initiative-base-branch: 'dev'  # only if snapshots are not on the GitHub default branch
 ```
+
+Swap `main` or `github.event.repository.default_branch` for `dev` if that is the branch you track.
 
 ## Dependency Diff Signal
 

@@ -74,7 +74,6 @@ export interface ActionInputs {
   bundleBaselineBranch: string;
   maxChanges: string;
   showGzip: string;
-  initiativeBaseBranch: string;
 }
 
 export interface RequestConfig {
