@@ -14,7 +14,7 @@ inputs:
     description: 'Markdown comment text (for simple comments). Use this OR template, not both. Example: "## Build Complete\n✅ All checks passed!"'
     required: false
   template:
-    description: 'Template type for rich comments (use with template-data). Options: DEPLOYMENT, INITIATIVE, CUSTOM_TABLE'
+    description: 'Template type for rich comments (use with template-data). Options: DEPLOYMENT, INITIATIVE, CUSTOM_TABLE. A sticky DEPLOYMENT upserts one row by projectName and keeps the other projects on that comment.'
     required: false
   template-data:
     description: 'JSON string with template-specific data (required when using template, unless result-location is provided). See README for schema examples.'
@@ -75,7 +75,7 @@ inputs:
     description: 'Maximum number of dependency changes to show in the DEPENDENCY_DIFF table. Default: 25 (only used when signal or signals is set)'
     required: false
   sticky-id:
-    description: 'Optional identifier for updateable comments. Comments with the same sticky-id will update instead of creating new ones. Example: "deployment-status"'
+    description: 'Optional identifier for updateable comments. The same sticky-id updates the existing comment instead of posting a new one. For DEPLOYMENT, the server upserts by projectName and keeps the other projects. INITIATIVE and CUSTOM_TABLE replace the whole comment. Example: "deployment-status"'
     required: false
   api-url:
     description: 'Dev Herald API base URL (optional, defaults to production URL)'

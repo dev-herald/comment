@@ -4,21 +4,58 @@ Copy-paste examples for the [Dev Herald](https://dev-herald.com) `comment` actio
 
 ## Deployment Template
 
+One call posts one project: `template: DEPLOYMENT`, `pr-number`, optional `sticky-id`, and `template-data` for a single project (`projectName`, `deploymentStatus`, and the optional links).
+
+With `sticky-id`, the server keeps one comment and upserts by `projectName`:
+
+- The key is the trimmed `projectName`. The match is case-sensitive. `Web` and `web` are different rows.
+- A `projectName` already on that comment replaces that row in place. This replaces the whole row. An optional URL omitted on the new post is cleared for that project. Other projects stay.
+- A `projectName` that is not on the comment yet is appended. Row order is first-seen.
+- A normal post never removes a project. A project stays for later runs of that pull request. The table starts over only if that sticky comment was deleted or cancelled, or if the sticky id was last used by a template other than `DEPLOYMENT`.
+
+Without `sticky-id`, each call creates a new one-row comment. There is no merge.
+
+`INITIATIVE` and `CUSTOM_TABLE` still replace the whole sticky comment. `signals` cannot include a deployment. Each matrix job sends its own app with the same `sticky-id` and a stable `projectName`. Use that same `projectName` when the app moves from `building` to `success` or `failed`.
+
 ```yaml
-- name: Post deployment status
-  uses: dev-herald/comment@v1
-  with:
-    api-key: ${{ secrets.DEV_HERALD_API_KEY }}
-    pr-number: ${{ github.event.pull_request.number }}
-    template: 'DEPLOYMENT'
-    template-data: |
-      {
-        "projectName": "My App",
-        "deploymentStatus": "success",
-        "deploymentLink": "https://vercel.com/deployments/abc123"
-      }
-    sticky-id: 'deployment'
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    strategy:
+      matrix:
+        app: [Web, Docs]
+    steps:
+      - name: Post building status
+        uses: dev-herald/comment@v1
+        with:
+          api-key: ${{ secrets.DEV_HERALD_API_KEY }}
+          pr-number: ${{ github.event.pull_request.number }}
+          template: 'DEPLOYMENT'
+          sticky-id: 'deployment-status'
+          template-data: |
+            {
+              "projectName": "${{ matrix.app }}",
+              "deploymentStatus": "building"
+            }
+
+      - name: Post finished status
+        if: always()
+        uses: dev-herald/comment@v1
+        with:
+          api-key: ${{ secrets.DEV_HERALD_API_KEY }}
+          pr-number: ${{ github.event.pull_request.number }}
+          template: 'DEPLOYMENT'
+          sticky-id: 'deployment-status'
+          template-data: |
+            {
+              "projectName": "${{ matrix.app }}",
+              "deploymentStatus": "${{ job.status == 'success' && 'success' || 'failed' }}",
+              "deploymentLink": "https://vercel.com/deployments/abc123",
+              "previewLink": "https://my-app.vercel.app"
+            }
 ```
+
+`Web` and `Docs` share `deployment-status`. Each job posts `building`, then posts again with the same `projectName` once that app finishes. That replaces the one row. The other app stays.
 
 ## Initiative Template
 
